@@ -674,3 +674,14 @@
   border-left: 4px solid var(--brand);
   background: var(--brand-soft);
 }
+
+/* Map or diagram on the left, its answers on the right, so both stay in view. */
+@media (min-width: 900px) {
+  .container:has(.qbody > .qpic) { max-width: 1240px; }
+  .qblock:has(.qbody > .qpic) { display: flow-root; }
+  .qblock:has(.qbody > .qpic) > .qbody { display: contents; }
+  .qblock .qbody > .qpic { float: left; width: 62%; box-sizing: border-box; margin: 0 0 8px; position: sticky; top: 12px; }
+  .qblock .qbody > .qpic img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 48px); margin: 0 auto; }
+  .qblock .qbody > .qpic ~ *,
+  .qblock:has(.qbody > .qpic) > .astrip { margin-left: calc(62% + 16px); }
+}
