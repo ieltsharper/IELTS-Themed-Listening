@@ -7,6 +7,9 @@
   const storeKey = 'ih-themed-l2:' + String(data.n).padStart(2, '0');
   const TOTAL = data.key.length;
   const $ = (id) => document.getElementById(id);
+  // ?review=…: the teacher looking at a student's work; nothing here is kept or sent
+  const REVIEW = (/[?&]review=([a-z0-9]{1,64})/.exec(location.search) || [])[1] || '';
+  const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   // ---- Key -> things to compare with
@@ -129,7 +132,7 @@
   // ---- Saved work
   let saved = {};
   try {
-    saved = JSON.parse(localStorage.getItem(storeKey) || '{}') || {};
+    saved = (!REVIEW && JSON.parse(localStorage.getItem(storeKey) || '{}')) || {};
   } catch (e) {
     saved = {};
   }
@@ -143,6 +146,7 @@
   let lastResult = saved.r || null;
   let showKey = false;
   const persist = () => {
+    if (REVIEW) return;
     const a = {};
     for (const k of data.key) a[k.n] = field(k.n).get();
     try {
@@ -186,7 +190,8 @@
   // these pages share one website, so the portal sign-in is readable here); checking the same unit again the
   // same day updates that entry. Anyone else types a name before starting (the same name as on the Reading
   // and Listening test pages: one name for the whole website) and the result is saved under it for the
-  // teacher, who sees it on the portal (Bài tập → Bài nghe). Only the score is sent, never the answers.
+  // teacher, who sees it on the portal (Bài tập → Bài nghe). The portal's tracker also saves the
+  // answers and how the test was done (see the end of this file).
   const API_URL = 'https://script.google.com/macros/s/AKfycbwKm1zvqca2-WO20f49M4mNW2qn9Aq4uxJZ3_bnQrErWPL5TN4jHycXZUQBDJ1W7wWg/exec';
   const PORTAL = 'https://ieltsharper.github.io/portal/';
   const NAME_KEY = 'ih-reading:name';
@@ -240,7 +245,8 @@
     overlay.innerHTML =
       '<form class="name-box" role="dialog" aria-modal="true" aria-labelledby="name-title" novalidate>' +
       '<h2 id="name-title">' + (change ? 'Change your name' : 'Before you start: what is your name?') + '</h2>' +
-      '<p>When you check your answers, your score is saved online under this name so your teacher can see it.</p>' +
+      '<p>When you check your answers, your answers and score are saved online under this name so your teacher can see them, ' +
+      'with the time you spend on this page, the answers you change and what you highlight.</p>' +
       '<p class="name-rule"><strong>Please use only one name on this website</strong>, spelt the same way every time ' +
       '(for example, your full name), the same name as on the Reading pages.</p>' +
       '<label for="name-input">Your name</label>' +
@@ -309,6 +315,7 @@
   let sending = false;
   let again = null;
   const logToPortal = (score) => {
+    if (REVIEW) return;
     if (sending) {
       again = score;
       return;
@@ -364,7 +371,7 @@
   };
 
   drawWho();
-  if (!portalToken()) {
+  if (!REVIEW && !portalToken()) {
     if (!storedName()) {
       if (lastResult && !wasSent()) afterName = lastResult.score; // an earlier result is sent once the name is typed
       askName(false);
@@ -373,7 +380,8 @@
     }
   }
 
-  const render = () => {
+  // again: the same go marked again (the key shown, or an answer accepted by the student)
+  const render = (again) => {
     const ok = mark();
     let score = 0;
     for (const k of data.key) {
@@ -399,7 +407,7 @@
         btn.addEventListener('click', () => {
           if (own.has(k.n)) own.delete(k.n);
           else own.add(k.n);
-          render();
+          render(true);
         });
         c.fb.appendChild(btn);
       }
@@ -411,16 +419,21 @@
     openTapescript();
     lastResult = { score };
     persist();
-    if (data.key.some((k) => field(k.n).get())) logToPortal(score);
+    if (data.key.some((k) => field(k.n).get())) {
+      if (!REVIEW) emit('ih:check', { score, again: again === true });
+      logToPortal(score);
+    }
   };
 
   $('btn-check').addEventListener('click', render);
   $('btn-answers').addEventListener('click', () => {
+    emit('ih:show');
     showKey = true;
-    render();
+    render(true);
   });
   $('btn-reset').addEventListener('click', () => {
     if (!confirm('Clear all your answers for this test?')) return;
+    emit('ih:reset');
     for (const k of data.key) {
       field(k.n).set('');
       field(k.n).reset();
@@ -478,4 +491,28 @@
     box.innerHTML =
       'Last result: <strong>' + lastResult.score + ' / ' + TOTAL + '</strong> · press <strong>Check answers</strong> to see the marks again.';
   }
+
+  // ---- How the test was done, for the teacher (time on each question type, answers changed, highlights):
+  // the portal's scripts read this.
+  window.IHListen = {
+    numbers: data.key.map((k) => k.n),
+    value: (n) => field(n).get(),
+    right: (n) => Boolean(mark()[n] || own.has(n)),
+    storedName,
+    review: REVIEW,
+    // the teacher's look back: the student's answers, marked, with the key beside the wrong ones
+    show: (values) => {
+      for (const k of data.key) field(k.n).set(String(values[k.n] || ''));
+      for (const g of groups) {
+        const want = new Set(g.nums.map((n) => values[n]).filter(Boolean));
+        for (const b of g.boxes) b.checked = want.has(b.value);
+      }
+      showKey = true;
+      render();
+      book.querySelectorAll('button.own').forEach((b) => b.remove());
+    },
+  };
+  const tracking = document.createElement('script');
+  tracking.src = '/portal/ih-listen.js';
+  document.head.appendChild(tracking);
 })();
