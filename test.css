@@ -685,3 +685,6 @@
   .qblock .qbody > .qpic ~ *,
   .qblock:has(.qbody > .qpic) > .astrip { margin-left: calc(62% + 16px); }
 }
+
+/* the word box of a drag and drop question: a little air between the words */
+.optbox li.ihd-chip { margin-bottom: 4px; break-inside: avoid; }

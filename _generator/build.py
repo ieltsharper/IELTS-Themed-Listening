@@ -166,7 +166,9 @@ def render_block(u, b, key, groups):
                     else:
                         lis.append(f"<li>{e(l)}</li>")
                 h = f'<p class="qtitle">{e(head)}</p>' if head else ""
-                out.append(f'<div class="optbox">{h}<ul>{"".join(lis)}</ul></div>')
+                # "legend" lets the portal's drag and drop use the box of a completion question
+                cls = ' class="legend"' if re.search("complet", inst_text, re.I) else ""
+                out.append(f'<div class="optbox">{h}<ul{cls}>{"".join(lis)}</ul></div>')
             i += 1
         elif t == "img":
             seen_body = True

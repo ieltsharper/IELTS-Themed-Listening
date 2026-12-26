@@ -121,8 +121,19 @@ def parse(path):
             if cur is None:
                 continue
             if sec == "q":
-                lines = [c.text.strip() for c in tb.rows[0].cells[0].paragraphs]
-                block["els"].append({"t": "box", "lines": [x for x in lines if x]})
+                cell = tb.rows[0].cells[0]
+                lines = [x for x in (c.text.strip() for c in cell.paragraphs) if x]
+                lists = []
+                for inner in cell.tables:  # a word list drawn as a table inside the box
+                    words = [p.text.strip() for c in inner.rows[0].cells for p in c.paragraphs if p.text.strip()]
+                    if words[0] == "Box" and "Word list" in lines:
+                        lines.remove("Word list")
+                        words[0] = "Word list"
+                    lists.append({"t": "box", "lines": words})
+                while lists and lines and lines[-1] == "↓":  # the arrow only led to the word list
+                    lines.pop()
+                block["els"] += lists  # above the chart, where a word can be dragged from
+                block["els"].append({"t": "box", "lines": lines})
             elif sec == "key":
                 for r in tb.rows[1:]:
                     c = [x.text.strip() for x in r.cells]

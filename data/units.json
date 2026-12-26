@@ -6163,6 +6163,21 @@
      {
       "t": "box",
       "lines": [
+       "Word list",
+       "A  bone",
+       "B  different",
+       "C  equal",
+       "D  elm",
+       "E  hazel",
+       "F  iron",
+       "G  peg",
+       "H  roof",
+       "I  scaffold"
+      ]
+     },
+     {
+      "t": "box",
+      "lines": [
        "MAKING AN IRON AGE ROUNDHOUSE",
        "Mark centre of planned house with a 16 ……………",
        "↓",
@@ -6182,9 +6197,7 @@
        "↓",
        "Cover roof with reed bundles of 20 …………… lengths",
        "↓",
-       "Daub with mixture of clay, dung and straw",
-       "↓",
-       "Word list"
+       "Daub with mixture of clay, dung and straw"
       ]
      }
     ]
